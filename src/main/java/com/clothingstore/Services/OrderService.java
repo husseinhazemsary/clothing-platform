@@ -1,49 +1,58 @@
 package com.clothingstore.services;
 
-import com.clothingstore.models.*;
+import com.clothingstore.models.Order;
+import com.clothingstore.models.User;
+import com.clothingstore.repositories.OrderRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Service
+@Transactional
 public class OrderService {
-    private final Map<UUID, Order> orders = new HashMap<>();
 
-    // placing a new order
-    public Order createOrder(User user, List<CartItem> items, String address) {
-        if (items.isEmpty()) throw new IllegalArgumentException("Order can't be empty.");
+    private final OrderRepository orderRepository;
 
-        Order order = new Order(user, address);
-        for (CartItem item : items) {
-            order.addItem(item);
-        }
-        orders.put(order.getId(), order);
-        user.addOrder(order);
-        return order;
+    public OrderService(OrderRepository orderRepository) {
+        this.orderRepository = orderRepository;
     }
 
-    // getting order info by ID
-    public Order getOrderById(UUID id) {
-        Order order = orders.get(id);
-        if (order == null) throw new NoSuchElementException("Order not found.");
-        return order;
+    // creating or updating an order
+    public Order saveOrder(Order order) {
+        return orderRepository.save(order);
     }
 
-    // getting all active orders
-    public List<Order> getAllOrders() {
-        return new ArrayList<>(orders.values());
+    // finding order by id
+    public Optional<Order> getOrderById(Long id) {
+        return orderRepository.findById(id);
     }
 
-    // updating an order status
-    public void updateStatus(UUID id, String status) {
-        Order order = getOrderById(id);
-        order.setStatus(status);
+    // finding orders for a user
+    public List<Order> getOrdersByUser(User user) {
+        return orderRepository.findByUserOrderByOrderDateDesc(user);
     }
 
-    // calculating a total order price
-    public BigDecimal calculateTotal(UUID id) {
-        Order order = getOrderById(id);
-        return order.getItems().stream().map(CartItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+    // filtering orders by status
+    public List<Order> getOrdersByStatus(String status) {
+        return orderRepository.findByStatus(status);
+    }
+
+    // finding last 10 orders
+    public List<Order> getRecentOrders() {
+        return orderRepository.findTop10ByOrderByOrderDateDesc();
+    }
+
+    // total order revenue
+    public BigDecimal getTotalRevenue() {
+        return orderRepository.calculateTotalRevenue();
+    }
+
+    // deleting an order
+    public void deleteOrder(Long id) {
+        orderRepository.deleteById(id);
     }
 }

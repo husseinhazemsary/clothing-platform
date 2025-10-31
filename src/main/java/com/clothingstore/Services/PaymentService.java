@@ -1,73 +1,58 @@
 package com.clothingstore.services;
 
-import com.clothingstore.models.Order;
 import com.clothingstore.models.Payment;
+import com.clothingstore.models.Order;
+import com.clothingstore.repositories.PaymentRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.*;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
 @Service
+@Transactional
 public class PaymentService {
 
-    // temporary storage
-    private final Map<UUID, Payment> payments = new HashMap<>();
+    private final PaymentRepository paymentRepository;
 
-    // processing payment for new orders
-    public Payment processPayment(Order order, String paymentMethod) {
-        if (order == null) {
-            throw new IllegalArgumentException("Order cannot be null.");
-        }
-
-        if (order.getTotalAmount() == null || order.getTotalAmount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Invalid order total amount.");
-        }
-
-        Payment payment = new Payment(order, paymentMethod);
-        payment.setTransactionId(UUID.randomUUID().toString()); // Simulate transaction ID
-        payment.setStatus("COMPLETED"); // For simplicity; could be async in real systems
-        payments.put(payment.getId(), payment);
-
-        // Link payment back to the order
-        order.setPayment(payment);
-        order.setStatus("PAID");
-
-        return payment;
+    public PaymentService(PaymentRepository paymentRepository) {
+        this.paymentRepository = paymentRepository;
     }
 
-    /**
-     * Get a payment by ID.
-     */
-    public Payment getPaymentById(UUID id) {
-        Payment payment = payments.get(id);
-        if (payment == null) {
-            throw new NoSuchElementException("Payment not found with ID: " + id);
-        }
-        return payment;
+    // creating or updating payment
+    public Payment savePayment(Payment payment) {
+        return paymentRepository.save(payment);
     }
 
-    /**
-     * Get all payments in the system.
-     */
-    public List<Payment> getAllPayments() {
-        return new ArrayList<>(payments.values());
+    // filtering orders by payment
+    public Optional<Payment> getPaymentByOrder(Order order) {
+        return paymentRepository.findByOrder(order);
     }
 
-    /**
-     * Update payment status manually (e.g., "PENDING" → "FAILED" or "COMPLETED").
-     */
-    public Payment updatePaymentStatus(UUID id, String status) {
-        Payment payment = getPaymentById(id);
-        payment.setStatus(status);
-        return payment;
+    // finding user payment history
+    public List<Payment> getPaymentsByUser(Long userId) {
+        return paymentRepository.findByUserId(userId);
     }
 
-    /**
-     * Refund a payment (basic simulation).
-     */
-    public Payment refundPayment(UUID id) {
-        Payment payment = getPaymentById(id);
-        payment.setStatus("REFUNDED");
-        return payment;
+    // finding completed payments
+    public List<Payment> getCompletedPayments() {
+        return paymentRepository.findByStatus("COMPLETED");
+    }
+
+    // total payments received
+    public BigDecimal getTotalPaymentsReceived() {
+        return paymentRepository.calculateTotalPaymentsReceived();
+    }
+
+    // pending payments older than a given date
+    public List<Payment> getPendingPaymentsOlderThan(LocalDateTime date) {
+        return paymentRepository.findPendingPaymentsOlderThan(date);
+    }
+
+    // deleting a payment
+    public void deletePayment(Long id) {
+        paymentRepository.deleteById(id);
     }
 }
