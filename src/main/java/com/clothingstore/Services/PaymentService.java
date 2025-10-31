@@ -31,6 +31,11 @@ public class PaymentService {
         return paymentRepository.findByOrder(order);
     }
 
+    // find payment by id
+    public Optional<Payment> getPaymentById(Long id) {
+        return paymentRepository.findById(id);
+    }
+
     // finding user payment history
     public List<Payment> getPaymentsByUser(Long userId) {
         return paymentRepository.findByUserId(userId);
