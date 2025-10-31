@@ -1,4 +1,4 @@
-package main.java.com.clothingstore.repositories;
+package com.clothingstore.repositories;
 
 import com.clothingstore.models.User;
 import org.springframework.data.jpa.repository.JpaRepository;
