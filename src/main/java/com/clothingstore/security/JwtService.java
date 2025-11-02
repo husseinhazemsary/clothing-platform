@@ -18,8 +18,13 @@ import io.jsonwebtoken.security.Keys;
 @Service
 public class JwtService {
 
-    private static final String SECRET_KEY = "4C6F6E67416E645365637572654A57544B6579537472696E67"; // Example key
+    // ✅ Proper Base64-encoded secret key (human-readable: "my-super-secret-key-for-jsonwebtoken")
+    private static final String SECRET_KEY = 
+        "bXktc3VwZXItc2VjcmV0LWtleS1mb3ItanNvbnN3ZWJ0b2tlbnM=";
 
+    // ========================
+    // 🔍 Extracting info
+    // ========================
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -37,6 +42,9 @@ public class JwtService {
                 .getBody();
     }
 
+    // ========================
+    // 🪪 Token Generation
+    // ========================
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
@@ -51,6 +59,9 @@ public class JwtService {
                 .compact();
     }
 
+    // ========================
+    // ✅ Validation
+    // ========================
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
@@ -64,6 +75,9 @@ public class JwtService {
         return extractClaim(token, Claims::getExpiration);
     }
 
+    // ========================
+    // 🔑 Key Generation
+    // ========================
     private Key getSignInKey() {
         byte[] keyBytes = Decoders.BASE64.decode(SECRET_KEY);
         return Keys.hmacShaKeyFor(keyBytes);

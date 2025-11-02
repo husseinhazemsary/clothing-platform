@@ -16,100 +16,79 @@ import jakarta.persistence.Table;
 @Table(name = "cart_items")
 public class CartItem {
 
-    // ========== Primary Key ==========
     @Id
     @GeneratedValue
     private UUID id;
 
-    // ========== Relationships ==========
+    // 🔗 Relation to Cart
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cart_id")
+    private Cart cart;
+
+    // 🔗 Relation to Order (used during checkout)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id")
-    private Order order; // Each CartItem belongs to one Order
+    private Order order;
 
+    // 🔗 Relation to Product
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "product_id", nullable = false)
-    private Product product; // Each CartItem references one Product
+    @JoinColumn(name = "product_id")
+    private Product product;
 
-    // ========== Fields ==========
     @Column(nullable = false)
     private int quantity;
 
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal subtotal;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal price; // Unit price
 
-    // ========== Constructors ==========
-    public CartItem() {
-        // Default constructor required by JPA
-    }
+    @Column(precision = 10, scale = 2)
+    private BigDecimal subtotal; // price * quantity
+
+    // ===== Constructors =====
+    public CartItem() {}
 
     public CartItem(Product product, int quantity) {
         this.product = product;
         this.quantity = quantity;
-        calculateSubtotal();
+        this.price = product.getPrice();
+        this.subtotal = price.multiply(BigDecimal.valueOf(quantity));
     }
 
-    // ========== Getters & Setters ==========
-    public UUID getId() {
-        return id;
-    }
+    // ===== Getters & Setters =====
+    public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
 
-    public void setId(UUID id) {
-        this.id = id;
-    }
+    public Cart getCart() { return cart; }
+    public void setCart(Cart cart) { this.cart = cart; }
 
-    public Order getOrder() {
-        return order;
-    }
+    public Order getOrder() { return order; }
+    public void setOrder(Order order) { this.order = order; }
 
-    public void setOrder(Order order) {
-        this.order = order;
-    }
+    public Product getProduct() { return product; }
+    public void setProduct(Product product) { this.product = product; }
 
-    public Product getProduct() {
-        return product;
-    }
-
-    public void setProduct(Product product) {
-        this.product = product;
-        calculateSubtotal();
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
+    public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) {
         this.quantity = quantity;
-        calculateSubtotal();
+        updateSubtotal();
     }
 
-    public BigDecimal getSubtotal() {
-        return subtotal;
+    public BigDecimal getPrice() { return price; }
+    public void setPrice(BigDecimal price) {
+        this.price = price;
+        updateSubtotal();
     }
 
-    public void setSubtotal(BigDecimal subtotal) {
-        this.subtotal = subtotal;
-    }
+    public BigDecimal getSubtotal() { return subtotal; }
+    public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
 
-    // ========== Helper Methods ==========
-    /**
-     * Calculates the subtotal based on product price and quantity.
-     * Ensures it never throws a NullPointerException even if product is null.
-     */
-    public void calculateSubtotal() {
-        if (product != null && product.getPrice() != null) {
-            this.subtotal = product.getPrice().multiply(BigDecimal.valueOf(quantity));
+    // ===== Helpers =====
+    public void updateSubtotal() {
+        if (price != null && quantity > 0) {
+            this.subtotal = price.multiply(BigDecimal.valueOf(quantity));
         } else {
             this.subtotal = BigDecimal.ZERO;
         }
-    }
-
-    /**
-     * Increments the quantity of this CartItem and updates the subtotal.
-     */
-    public void incrementQuantity(int amount) {
-        this.quantity += amount;
-        calculateSubtotal();
     }
 
     @Override
@@ -118,6 +97,7 @@ public class CartItem {
                 "id=" + id +
                 ", product=" + (product != null ? product.getName() : "null") +
                 ", quantity=" + quantity +
+                ", price=" + price +
                 ", subtotal=" + subtotal +
                 '}';
     }

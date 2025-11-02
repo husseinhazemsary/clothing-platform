@@ -29,26 +29,47 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Map<String, String> login(@RequestBody Map<String, String> request) {
+    public Map<String, Object> login(@RequestBody Map<String, String> request) {
+        String username = request.get("username");
+        String password = request.get("password");
+
+        System.out.println("\n🔐 Login attempt:");
+        System.out.println("   Username: " + username);
+        System.out.println("   Password provided: " + (password != null));
+
         try {
-            // Authenticate user credentials
+            // ✅ Authenticate credentials
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            request.get("username"), 
-                            request.get("password")
-                    )
+                    new UsernamePasswordAuthenticationToken(username, password)
             );
 
-            // Extract UserDetails from the authentication
+            // ✅ Extract user details and generate token
             UserDetails user = (UserDetails) authentication.getPrincipal();
-
-            // Generate token for the authenticated user
             String token = jwtService.generateToken(user);
 
-            return Map.of("token", token);
+            System.out.println("✅ Login successful for user: " + username);
+            System.out.println("🪪 Token prefix: " + token.substring(0, 12) + "...");
+
+            return Map.of(
+                "token", token,
+                "user", user.getUsername(),
+                "roles", user.getAuthorities(),
+                "message", "Login successful"
+            );
 
         } catch (AuthenticationException e) {
-            throw new RuntimeException("Invalid username or password");
+            System.err.println("❌ Authentication failed: " + e.getMessage());
+            return Map.of(
+                "error", "INVALID_CREDENTIALS",
+                "message", "Username or password is incorrect"
+            );
+
+        } catch (Exception e) {
+            System.err.println("💥 Unexpected error during login: " + e.getMessage());
+            return Map.of(
+                "error", "LOGIN_ERROR",
+                "message", e.getMessage()
+            );
         }
     }
 }

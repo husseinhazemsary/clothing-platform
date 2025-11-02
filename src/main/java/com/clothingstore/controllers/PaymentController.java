@@ -35,11 +35,36 @@ public class PaymentController {
         this.orderService = orderService;
     }
 
-    // 💳 Process new payment
+    // 💳 Process a new payment
     @PostMapping
     public ResponseEntity<Payment> processPayment(@RequestBody Payment payment) {
+        if (payment.getOrder() == null) {
+            throw new RuntimeException("Payment must be linked to an order");
+        }
+
+        // Fetch order and verify existence
+        Order order = orderService.getOrderById(payment.getOrder().getId())
+                .orElseThrow(() -> new RuntimeException("Order not found"));
+
+        // Set payment details based on order
+        payment.setAmount(order.getTotalAmount());
+        payment.setPaymentDate(LocalDateTime.now());
+        payment.setStatus("COMPLETED");
+        order.setStatus("COMPLETED");
+
+        // Save payment and update order
         Payment savedPayment = paymentService.savePayment(payment);
+        orderService.saveOrder(order);
+
         return new ResponseEntity<>(savedPayment, HttpStatus.CREATED);
+    }
+
+    // 🔍 Get payment by ID
+    @GetMapping("/{id}")
+    public ResponseEntity<Payment> getPaymentById(@PathVariable UUID id) {
+        return paymentService.getPaymentById(id)
+                .map(payment -> new ResponseEntity<>(payment, HttpStatus.OK))
+                .orElse(new ResponseEntity<>(HttpStatus.NOT_FOUND));
     }
 
     // 🔍 Get payment by order ID
@@ -67,7 +92,7 @@ public class PaymentController {
         return new ResponseEntity<>(payments, HttpStatus.OK);
     }
 
-    // 🔁 Update payment status
+    // 🔁 Update payment status manually (admin)
     @PatchMapping("/{id}/status")
     public ResponseEntity<Payment> updatePaymentStatus(
             @PathVariable UUID id,
@@ -93,7 +118,7 @@ public class PaymentController {
         return new ResponseEntity<>(total, HttpStatus.OK);
     }
 
-    // ⏳ Get pending payments older than a given date
+    // ⏳ Get pending payments older than a specific date
     @GetMapping("/pending")
     public ResponseEntity<List<Payment>> getPendingPayments(@RequestParam String date) {
         LocalDateTime dateTime = LocalDateTime.parse(date);

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
@@ -27,13 +28,16 @@ public class User {
     private String address;
     private String phoneNumber;
 
+    @Column(nullable = false)
+    private String role = "USER"; // 🔑 default role
+
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Order> orders = new ArrayList<>();
 
     public User() {}
 
     public User(String username, String email, String password, String firstName,
-                String lastName, String address, String phoneNumber) {
+                String lastName, String address, String phoneNumber, String role) {
         this.username = username;
         this.email = email;
         this.password = password;
@@ -41,14 +45,14 @@ public class User {
         this.lastName = lastName;
         this.address = address;
         this.phoneNumber = phoneNumber;
+        this.role = role != null ? role : "USER";
     }
 
-    // ✅ Add this setter (missing earlier)
     public void setId(UUID id) {
         this.id = id;
     }
 
-    // Getters and Setters
+    // ===== Getters and Setters =====
     public UUID getId() { return id; }
 
     public String getUsername() { return username; }
@@ -71,6 +75,9 @@ public class User {
 
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public String getRole() { return role; }
+    public void setRole(String role) { this.role = role; }
 
     public List<Order> getOrders() { return orders; }
     public void setOrders(List<Order> orders) { this.orders = orders; }

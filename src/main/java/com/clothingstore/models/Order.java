@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -31,23 +32,24 @@ public class Order {
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CartItem> items = new ArrayList<>();
-    
 
-    private BigDecimal totalAmount;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal totalAmount = BigDecimal.ZERO;
+
     private LocalDateTime orderDate;
     private String status;
     private String shippingAddress;
 
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL)
     private Payment payment;
-    // Default constructor
+
+    // ===== Constructors =====
     public Order() {
         this.orderDate = LocalDateTime.now();
         this.status = "PENDING";
         this.totalAmount = BigDecimal.ZERO;
     }
 
-    // Custom constructor
     public Order(User user, String shippingAddress) {
         this.user = user;
         this.orderDate = LocalDateTime.now();
@@ -56,43 +58,100 @@ public class Order {
         this.totalAmount = BigDecimal.ZERO;
     }
 
-    // ====== Getters and Setters ======
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
+    // ===== Getters and Setters =====
+    public UUID getId() {
+        return id;
+    }
 
-    public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-    public List<CartItem> getItems() { return items; }
+    public User getUser() {
+        return user;
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+    }
+
+    public List<CartItem> getItems() {
+        return items;
+    }
+
     public void setItems(List<CartItem> items) {
         this.items = items;
         calculateTotal();
     }
 
-    public BigDecimal getTotalAmount() { return totalAmount; }
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
 
-    public LocalDateTime getOrderDate() { return orderDate; }
-    public void setOrderDate(LocalDateTime orderDate) { this.orderDate = orderDate; }
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public LocalDateTime getOrderDate() {
+        return orderDate;
+    }
 
-    public Payment getPayment() { return payment; }
-    public void setPayment(Payment payment) { this.payment = payment; }
+    public void setOrderDate(LocalDateTime orderDate) {
+        this.orderDate = orderDate;
+    }
 
-    public String getShippingAddress() { return shippingAddress; }
-    public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
+    public String getStatus() {
+        return status;
+    }
 
-    // ====== Helper Methods ======
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public Payment getPayment() {
+        return payment;
+    }
+
+    public void setPayment(Payment payment) {
+        this.payment = payment;
+    }
+
+    public String getShippingAddress() {
+        return shippingAddress;
+    }
+
+    public void setShippingAddress(String shippingAddress) {
+        this.shippingAddress = shippingAddress;
+    }
+
+    // ===== Helper Methods =====
     public void addItem(CartItem item) {
         this.items.add(item);
-        item.setOrder(this); // ensure bidirectional link
+        item.setOrder(this); // link both ways
         calculateTotal();
     }
 
-    private void calculateTotal() {
+    public void removeItem(CartItem item) {
+        this.items.remove(item);
+        item.setOrder(null);
+        calculateTotal();
+    }
+
+    public void calculateTotal() {
         this.totalAmount = items.stream()
-            .map(CartItem::getSubtotal)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(CartItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    @Override
+    public String toString() {
+        return "Order{" +
+                "id=" + id +
+                ", user=" + (user != null ? user.getUsername() : "null") +
+                ", totalAmount=" + totalAmount +
+                ", status='" + status + '\'' +
+                ", orderDate=" + orderDate +
+                ", items=" + items.size() +
+                '}';
     }
 }
