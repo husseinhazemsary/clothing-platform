@@ -1,13 +1,15 @@
 package com.clothingstore.services;
 
-import com.clothingstore.models.Product;
-import com.clothingstore.repositories.ProductRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.clothingstore.models.Product;
+import com.clothingstore.repositories.ProductRepository;
 
 @Service
 @Transactional
@@ -19,51 +21,57 @@ public class ProductService {
         this.productRepository = productRepository;
     }
 
-    // creating or updating a product
+    /** ✅ Create or update a product */
     public Product saveProduct(Product product) {
         return productRepository.save(product);
     }
 
-    // finding a product by id
-    public Optional<Product> getProductById(Long id) {
+    /** ✅ Get product by UUID */
+    public Optional<Product> getProductById(UUID id) {
         return productRepository.findById(id);
     }
 
-    // finding all products
+    /** ✅ Get all products */
     public List<Product> getAllProducts() {
         return productRepository.findAll();
     }
 
-    // deleting a product
-    public void deleteProduct(Long id) {
+    /** ✅ Delete product by UUID */
+    public void deleteProduct(UUID id) {
         productRepository.deleteById(id);
     }
 
-    // searching options
+    /** ✅ Search products by keyword (name, category, description, brand) */
     public List<Product> searchProducts(String keyword) {
         return productRepository.searchProducts(keyword);
     }
 
+    /** ✅ Filter by category */
     public List<Product> getProductsByCategory(String category) {
         return productRepository.findByCategory(category);
     }
 
+    /** ✅ Get all available (in-stock) products */
     public List<Product> getAvailableProducts() {
         return productRepository.findAvailableProducts();
     }
 
+    /** ✅ Get products with low stock (below threshold) */
     public List<Product> getLowStockProducts(int threshold) {
         return productRepository.findLowStockProducts(threshold);
     }
 
+    /** ✅ Filter by price range */
     public List<Product> getProductsByPriceRange(BigDecimal min, BigDecimal max) {
         return productRepository.findByPriceBetween(min, max);
     }
 
+    /** ✅ Get all distinct categories */
     public List<String> getAllCategories() {
         return productRepository.findDistinctCategories();
     }
 
+    /** ✅ Get all distinct brands */
     public List<String> getAllBrands() {
         return productRepository.findDistinctBrands();
     }

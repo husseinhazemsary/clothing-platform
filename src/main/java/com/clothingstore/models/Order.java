@@ -6,62 +6,90 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "orders")
 public class Order {
+
+    @Id
+    @GeneratedValue
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
     private User user;
-    private List<CartItem> items;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CartItem> items = new ArrayList<>();
+    
+
     private BigDecimal totalAmount;
     private LocalDateTime orderDate;
     private String status;
-    private Payment payment;
     private String shippingAddress;
-    
+
+    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL)
+    private Payment payment;
+    // Default constructor
     public Order() {
-        this.id = UUID.randomUUID();
-        this.items = new ArrayList<>();
         this.orderDate = LocalDateTime.now();
         this.status = "PENDING";
+        this.totalAmount = BigDecimal.ZERO;
     }
-    
+
+    // Custom constructor
     public Order(User user, String shippingAddress) {
-        this.id = UUID.randomUUID();
         this.user = user;
-        this.items = new ArrayList<>();
         this.orderDate = LocalDateTime.now();
         this.status = "PENDING";
         this.shippingAddress = shippingAddress;
+        this.totalAmount = BigDecimal.ZERO;
     }
-    
-    // Getters and Setters
+
+    // ====== Getters and Setters ======
     public UUID getId() { return id; }
-    
+    public void setId(UUID id) { this.id = id; }
+
     public User getUser() { return user; }
     public void setUser(User user) { this.user = user; }
-    
+
     public List<CartItem> getItems() { return items; }
-    public void setItems(List<CartItem> items) { 
+    public void setItems(List<CartItem> items) {
         this.items = items;
         calculateTotal();
     }
-    
+
     public BigDecimal getTotalAmount() { return totalAmount; }
-    
+
     public LocalDateTime getOrderDate() { return orderDate; }
-    
+    public void setOrderDate(LocalDateTime orderDate) { this.orderDate = orderDate; }
+
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
-    
+
     public Payment getPayment() { return payment; }
     public void setPayment(Payment payment) { this.payment = payment; }
-    
+
     public String getShippingAddress() { return shippingAddress; }
     public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
-    
+
+    // ====== Helper Methods ======
     public void addItem(CartItem item) {
         this.items.add(item);
+        item.setOrder(this); // ensure bidirectional link
         calculateTotal();
     }
-    
+
     private void calculateTotal() {
         this.totalAmount = items.stream()
             .map(CartItem::getSubtotal)

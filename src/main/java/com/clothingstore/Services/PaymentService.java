@@ -1,15 +1,17 @@
 package com.clothingstore.services;
 
-import com.clothingstore.models.Payment;
-import com.clothingstore.models.Order;
-import com.clothingstore.repositories.PaymentRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.clothingstore.models.Order;
+import com.clothingstore.models.Payment;
+import com.clothingstore.repositories.PaymentRepository;
 
 @Service
 @Transactional
@@ -21,43 +23,43 @@ public class PaymentService {
         this.paymentRepository = paymentRepository;
     }
 
-    // creating or updating payment
+    /** ✅ Create or update a payment */
     public Payment savePayment(Payment payment) {
         return paymentRepository.save(payment);
     }
 
-    // filtering orders by payment
+    /** ✅ Get payment by UUID */
+    public Optional<Payment> getPaymentById(UUID id) {
+        return paymentRepository.findById(id);
+    }
+
+    /** ✅ Get payment by order */
     public Optional<Payment> getPaymentByOrder(Order order) {
         return paymentRepository.findByOrder(order);
     }
 
-    // find payment by id
-    public Optional<Payment> getPaymentById(Long id) {
-        return paymentRepository.findById(id);
-    }
-
-    // finding user payment history
-    public List<Payment> getPaymentsByUser(Long userId) {
+    /** ✅ Get all payments for a specific user */
+    public List<Payment> getPaymentsByUser(UUID userId) {
         return paymentRepository.findByUserId(userId);
     }
 
-    // finding completed payments
+    /** ✅ Get all completed payments */
     public List<Payment> getCompletedPayments() {
         return paymentRepository.findByStatus("COMPLETED");
     }
 
-    // total payments received
+    /** ✅ Get total amount of received payments */
     public BigDecimal getTotalPaymentsReceived() {
         return paymentRepository.calculateTotalPaymentsReceived();
     }
 
-    // pending payments older than a given date
+    /** ✅ Get pending payments older than a specific date */
     public List<Payment> getPendingPaymentsOlderThan(LocalDateTime date) {
         return paymentRepository.findPendingPaymentsOlderThan(date);
     }
 
-    // deleting a payment
-    public void deletePayment(Long id) {
+    /** ✅ Delete a payment by UUID */
+    public void deletePayment(UUID id) {
         paymentRepository.deleteById(id);
     }
 }

@@ -1,66 +1,59 @@
 package com.clothingstore.repositories;
 
-import com.clothingstore.models.CartItem;
-import com.clothingstore.models.User;
-import com.clothingstore.models.Product;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.clothingstore.models.CartItem;
+import com.clothingstore.models.Order;
+import com.clothingstore.models.Product;
+import com.clothingstore.models.User;
 
 @Repository
-public interface CartItemRepository extends JpaRepository<CartItem, Long> {
-    
-    // Find all cart items for a user
-    List<CartItem> findByUserId(Long userId);
-    
-    // Find cart items by user 
-    List<CartItem> findByUser(User user);
-    
-    // Find specific product in user's cart
-    Optional<CartItem> findByUserIdAndProductId(Long userId, Long productId);
-    
-    // Find cart item by user and product objects
-    Optional<CartItem> findByUserAndProduct(User user, Product product);
-    
-    // Delete all cart items for a user 
-    void deleteByUserId(Long userId);
-    
-    // Delete by user object
-    void deleteByUser(User user);
-    
-    // Delete specific product from user's cart
-    void deleteByUserIdAndProductId(Long userId, Long productId);
-    
-    // Count total items in user's cart
-    Long countByUserId(Long userId);
-    
-    // Count items by user object
-    Long countByUser(User user);
-    
-    // Check if product exists in user's cart
-    boolean existsByUserIdAndProductId(Long userId, Long productId);
-    
-    // Calculate total cart value for a user
-    @Query("SELECT SUM(c.subtotal) FROM CartItem c WHERE c.user.id = :userId")
-    BigDecimal calculateCartTotal(@Param("userId") Long userId);
-    
-    // Get total quantity of all items in cart
-    @Query("SELECT SUM(c.quantity) FROM CartItem c WHERE c.user.id = :userId")
-    Integer getTotalQuantityByUserId(@Param("userId") Long userId);
-    
-    // Find cart items by product 
-    List<CartItem> findByProductId(Long productId);
-    
-    // Find cart items where quantity exceeds product stock
+public interface CartItemRepository extends JpaRepository<CartItem, UUID> {
+
+    // ✅ Find all cart items belonging to an order
+    List<CartItem> findByOrder(Order order);
+
+    // ✅ Find cart items by user through order.user
+    @Query("SELECT c FROM CartItem c WHERE c.order.user = :user")
+    List<CartItem> findByUser(@Param("user") User user);
+
+    // ✅ Find a specific product in a user’s cart (via order.user)
+    @Query("SELECT c FROM CartItem c WHERE c.order.user = :user AND c.product = :product")
+    Optional<CartItem> findByUserAndProduct(@Param("user") User user, @Param("product") Product product);
+
+    // ✅ Delete all cart items for a given user
+    @Modifying
+    @Transactional
+    @Query("DELETE FROM CartItem c WHERE c.order.user = :user")
+    void deleteByUser(@Param("user") User user);
+
+    // ✅ Count total items in a user's cart
+    @Query("SELECT COUNT(c) FROM CartItem c WHERE c.order.user = :user")
+    Long countByUser(@Param("user") User user);
+
+    // ✅ Calculate total cart value for a user
+    @Query("SELECT SUM(c.subtotal) FROM CartItem c WHERE c.order.user = :user")
+    BigDecimal calculateCartTotal(@Param("user") User user);
+
+    // ✅ Total quantity of all items in a user’s cart
+    @Query("SELECT SUM(c.quantity) FROM CartItem c WHERE c.order.user = :user")
+    Integer getTotalQuantityByUser(@Param("user") User user);
+
+    // ✅ Find cart items where quantity exceeds stock
     @Query("SELECT c FROM CartItem c WHERE c.quantity > c.product.stockQuantity")
     List<CartItem> findItemsExceedingStock();
-    
-    // Find user's cart items with low stock products
-    @Query("SELECT c FROM CartItem c WHERE c.user.id = :userId AND c.product.stockQuantity < :threshold")
-    List<CartItem> findLowStockItemsByUserId(@Param("userId") Long userId, @Param("threshold") Integer threshold);
+
+    // ✅ Find user's cart items with low stock
+    @Query("SELECT c FROM CartItem c WHERE c.order.user = :user AND c.product.stockQuantity < :threshold")
+    List<CartItem> findLowStockItemsByUser(@Param("user") User user, @Param("threshold") Integer threshold);
 }
